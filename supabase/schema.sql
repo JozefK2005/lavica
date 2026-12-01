@@ -13,8 +13,19 @@ create table if not exists rooms (
   name      text,                        
   floor     text not null default '',
   seats     int,
+  user_id   uuid references auth.users(id),
+  created_at timestamptz not null default now(),
   unique (building, number),
-  check (id = upper(building || '-' || number))
+  check (id = upper(building || '-' || number)),
+  constraint rooms_number_format check (number ~ '^[A-Z0-9]{1,8}$'),
+  constraint rooms_name_length check (char_length(coalesce(name, '')) <= 60)
+);
+
+create table if not exists room_confirmations (
+  room_id    text not null references rooms(id) on delete cascade,
+  user_id    uuid not null references auth.users(id) default auth.uid(),
+  created_at timestamptz not null default now(),
+  primary key (room_id, user_id)
 );
 
 create table if not exists equipment (
@@ -99,9 +110,11 @@ alter table tips enable row level security;
 alter table photos enable row level security;
 alter table problems enable row level security;
 alter table problem_votes enable row level security;
+alter table room_confirmations enable row level security;
 
 create policy "read buildings" on buildings for select using (true);
 create policy "read rooms" on rooms for select using (true);
+create policy "read room confirmations" on room_confirmations for select using (true);
 create policy "read equipment" on equipment for select using (true);
 create policy "read equipment votes" on equipment_votes for select using (true);
 create policy "read tips" on tips for select using (true);
@@ -118,6 +131,10 @@ create policy "add photo" on photos for insert to authenticated with check (user
 create policy "add problem" on problems for insert to authenticated with check (user_id = auth.uid());
 create policy "vote problem" on problem_votes for insert to authenticated with check (user_id = auth.uid());
 create policy "remove own problem vote" on problem_votes for delete to authenticated using (user_id = auth.uid());
+create policy "add room" on rooms for insert to authenticated with check (user_id = auth.uid());
+create policy "confirm room" on room_confirmations for insert to authenticated
+  with check (user_id = auth.uid() and not exists (select 1 from rooms r where r.id = room_id and r.user_id = auth.uid()));
+create policy "remove own room confirmation" on room_confirmations for delete to authenticated using (user_id = auth.uid());
 
 -- Úložisko fotiek (verejné čítanie, nahrávať môže prihlásený).
 insert into storage.buckets (id, name, public) values ('photos', 'photos', true) on conflict (id) do nothing;
@@ -168,3 +185,10 @@ insert into rooms (id, building, number, name, floor) values
   ('N9-ZP1',   'N9',  'ZP1',   'Poslucháreň ZP1 (201)',              ''),
   ('N9-ZP4',   'N9',  'ZP4',   'Poslucháreň ZP4 (015)',              '')
 on conflict (id) do nothing;
+grant usage on schema public to anon, authenticated;
+grant select on all tables in schema public to anon, authenticated;
+grant insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+alter default privileges in schema public grant select on tables to anon, authenticated;
+alter default privileges in schema public grant insert, update, delete on tables to authenticated;
+alter default privileges in schema public grant usage, select on sequences to authenticated;
