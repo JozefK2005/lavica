@@ -22,7 +22,7 @@ export default function rooms(root) {
       </div>
       <div id="room-list" class="stack" style="gap:18px">${loadingHtml()}</div>
       <div class="stack" style="margin-top:8px">
-        <a href="${link('/stitky')}" class="btn ghost block">${icon('print')} QR štítky na dvere</a>
+        <a href="${link('/ucebne/nova')}" class="btn dashed block">+ Pridať učebňu</a>
         ${
           api.mode === 'demo'
             ? `<div class="card dashed stack">
@@ -56,7 +56,7 @@ export default function rooms(root) {
       .filter((g) => g.rooms.length)
 
     if (!groups.length) {
-      listEl.innerHTML = `<p class="muted">Učebňu „${esc(searchEl.value)}“ sme v tejto budove nenašli.</p>`
+      listEl.innerHTML = `<p class="muted">Učebňu „${esc(searchEl.value)}“ sme v tejto budove nenašli. <a href="${link('/ucebne/nova')}">Pridať učebňu</a></p>`
       return
     }
     listEl.innerHTML = groups
@@ -77,6 +77,7 @@ export default function rooms(root) {
               <b>${esc(r.name || r.floor)}</b>
               <span class="small muted">${esc(meta)}</span>
             </div>
+            ${r.verified === false ? '<span class="status verifying">Neoverená</span>' : ''}
             ${r.openProblems > 0 ? `<span class="status open">${r.openProblems} ${plural(r.openProblems, 'problém', 'problémy', 'problémov')}</span>` : ''}
             ${icon('next', { size: 18, color: 'var(--muted)' })}
           </a>`

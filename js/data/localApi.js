@@ -1,7 +1,7 @@
 import { SEED } from './seed.js'
 import { readJSON, writeJSON } from '../lib/storage.js'
 import { blobToDataUrl, resizeImage } from '../lib/image.js'
-import { equipmentStatus, problemStatus, RESOLVE_AFTER } from './view.js'
+import { equipmentStatus, problemStatus, RESOLVE_AFTER, roomVerified } from './view.js'
 
 const KEY = 'ucebne:data:v2'
 let db = null
@@ -20,6 +20,14 @@ function persist() {
 }
 
 const delay = (v) => new Promise((r) => setTimeout(() => r(v), 60))
+
+function roomStatus(d, room) {
+  const official = !room.addedBy
+  const myConfirm = !!(d.mine.roomConfirms || {})[room.id]
+  const confirmations = official ? 0 : 1 + (room.confirmations || 0) + (myConfirm ? 1 : 0)
+  const s = { official, confirmations, myConfirm, addedByMe: room.addedBy === 'me' }
+  return { ...s, verified: roomVerified(s) }
+}
 
 function roomView(id) {
   const d = load()
@@ -58,7 +66,7 @@ function roomView(id) {
   const updates = [...tips.map((t) => t.createdAt), ...d.photos.filter((p) => p.roomId === id).map((p) => p.createdAt)]
   const updatedAt = updates.sort().pop() ?? null
   const b = d.buildings.find((x) => x.code === room.building)
-  return { ...room, buildingName: b?.name ?? room.building, buildingShort: b?.short ?? room.building, equipment, problems, tips, photos, updatedAt }
+  return { ...room, ...roomStatus(d, room), buildingName: b?.name ?? room.building, buildingShort: b?.short ?? room.building, equipment, problems, tips, photos, updatedAt }
 }
 
 export const localApi = {
@@ -77,6 +85,8 @@ export const localApi = {
           ...r,
           buildingName: v.buildingName,
           buildingShort: v.buildingShort,
+          verified: v.verified,
+          official: v.official,
           openProblems: v.problems.filter((p) => p.status !== 'resolved').length,
           hasInfo: v.equipment.length > 0 || v.tips.length > 0 || v.photos.length > 0
         }
@@ -86,6 +96,24 @@ export const localApi = {
 
   async getRoom(id) {
     return delay(roomView(String(id).toUpperCase()))
+  },
+
+  async addRoom({ building, number, name, floor }) {
+    const d = load()
+    const id = `${building}-${number}`.toUpperCase()
+    if (d.rooms.some((r) => r.id === id)) return delay({ id, existed: true })
+    d.rooms.push({ id, building, number, name: name || '', floor: floor || '', seats: null, addedBy: 'me', confirmations: 0, createdAt: new Date().toISOString() })
+    persist()
+    return delay({ id, existed: false })
+  },
+
+  async setRoomConfirm(roomId, on) {
+    const d = load()
+    d.mine.roomConfirms ||= {}
+    if (on) d.mine.roomConfirms[roomId] = true
+    else delete d.mine.roomConfirms[roomId]
+    persist()
+    return delay(true)
   },
 
   async voteEquipment(equipmentId, value) {

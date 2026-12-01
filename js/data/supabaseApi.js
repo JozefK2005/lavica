@@ -1,6 +1,6 @@
 import { createClient } from '../../vendor/supabase.js'
 import { resizeImage } from '../lib/image.js'
-import { equipmentStatus, problemStatus } from './view.js'
+import { equipmentStatus, problemStatus, roomVerified } from './view.js'
 
 export function createSupabaseApi(url, anonKey) {
   const sb = createClient(url, anonKey, { auth: { persistSession: true } })
@@ -27,6 +27,14 @@ export function createSupabaseApi(url, anonKey) {
 
   const publicUrl = (path) => sb.storage.from('photos').getPublicUrl(path).data.publicUrl
 
+  function roomStatus(r, me) {
+    const confirms = r.room_confirmations || []
+    const official = !r.user_id
+    const myConfirm = confirms.some((c) => c.user_id === me)
+    const s = { official, confirmations: official ? 0 : 1 + confirms.length, myConfirm, addedByMe: !!me && r.user_id === me }
+    return { ...s, verified: roomVerified(s) }
+  }
+
   return {
     mode: 'supabase',
 
@@ -39,11 +47,12 @@ export function createSupabaseApi(url, anonKey) {
       const rows = check(
         await sb
           .from('rooms')
-          .select('id, building, number, name, floor, seats, buildings(name, short), problems(id, resolved_at), equipment(id), tips(id), photos(id)')
+          .select('id, building, number, name, floor, seats, user_id, room_confirmations(user_id), buildings(name, short), problems(id, resolved_at), equipment(id), tips(id), photos(id)')
           .order('building')
           .order('number')
       )
       return rows.map((r) => ({
+        ...roomStatus(r, null),
         id: r.id,
         building: r.building,
         number: r.number,
@@ -63,7 +72,7 @@ export function createSupabaseApi(url, anonKey) {
         await sb
           .from('rooms')
           .select(
-            'id, building, number, name, floor, seats, buildings(name, short), equipment(id, key, label, equipment_votes(user_id, value)), tips(id, text, created_at), photos(id, path, created_at), problems(id, category, text, created_at, resolved_at, user_id, problem_votes(user_id, kind))'
+            'id, building, number, name, floor, seats, user_id, room_confirmations(user_id), buildings(name, short), equipment(id, key, label, equipment_votes(user_id, value)), tips(id, text, created_at), photos(id, path, created_at), problems(id, category, text, created_at, resolved_at, user_id, problem_votes(user_id, kind))'
           )
           .eq('id', String(id).toUpperCase())
           .maybeSingle()
@@ -97,6 +106,7 @@ export function createSupabaseApi(url, anonKey) {
       const photos = r.photos.map((p) => ({ id: p.id, url: publicUrl(p.path), createdAt: p.created_at }))
       const updatedAt = [...tips.map((t) => t.createdAt), ...photos.map((p) => p.createdAt)].sort().pop() ?? null
       return {
+        ...roomStatus(r, me),
         id: r.id,
         building: r.building,
         number: r.number,
@@ -111,6 +121,24 @@ export function createSupabaseApi(url, anonKey) {
         photos,
         updatedAt
       }
+    },
+
+    async addRoom({ building, number, name, floor }) {
+      const me = await userId()
+      const id = `${building}-${number}`.toUpperCase()
+      const { error } = await sb.from('rooms').insert({ id, building, number, name: name || null, floor: floor || '', user_id: me })
+      if (error) {
+        if (error.code === '23505') return { id, existed: true }
+        throw new Error(error.message)
+      }
+      return { id, existed: false }
+    },
+
+    async setRoomConfirm(roomId, on) {
+      const me = await userId()
+      if (on) check(await sb.from('room_confirmations').upsert({ room_id: roomId, user_id: me }))
+      else check(await sb.from('room_confirmations').delete().eq('room_id', roomId).eq('user_id', me))
+      return true
     },
 
     async voteEquipment(equipmentId, value) {

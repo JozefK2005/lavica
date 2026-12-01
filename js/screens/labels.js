@@ -1,4 +1,5 @@
-// Obrazovka QR ŠTÍTKY (#/stitky): vygeneruje štítky na dvere učební na vytlačenie.
+// Obrazovka QR ŠTÍTKY: #/stitky/L9-P25 = štítok jednej učebne (odkaz z detailu učebne),
+// #/stitky = štítky všetkých učební naraz (v appke nie je odkaz, adresu treba zadať ručne).
 import { toDataURL } from '../../vendor/qrcode.js'
 import { api } from '../data/api.js'
 import { backButton, esc, icon, loadingHtml } from '../ui.js'
@@ -8,7 +9,8 @@ export function roomUrl(id) {
   return `${location.origin}${location.pathname}#/u/${encodeURIComponent(id)}`
 }
 
-export default function labels(root) {
+export default function labels(root, roomId) {
+  const single = !!roomId
   let buildings = []
   let rooms = null
   let building = 'all'
@@ -16,22 +18,30 @@ export default function labels(root) {
 
   root.innerHTML = `
     <main class="screen no-nav">
-      <div class="topbar no-print">${backButton('/ucebne')}</div>
+      <div class="topbar no-print">${backButton()}</div>
       <div class="stack no-print" style="gap:8px">
-        <h1 style="font-size:30px">QR štítky na dvere</h1>
-        <p class="muted" style="margin:0;line-height:1.5">Každý kód otvorí detail učebne. Funguje aj obyčajným fotoaparátom v mobile, bez nainštalovanej appky.</p>
-        <div class="row" role="group" aria-label="Budova" id="chips" style="flex-wrap:wrap;gap:8px"></div>
+        <h1 style="font-size:30px" id="labels-title">${single ? 'QR kód na dvere' : 'QR štítky na dvere'}</h1>
+        <p class="muted" style="margin:0;line-height:1.5">
+          ${single ? 'Vytlač ho a nalep k číslu na dverách.' : ''} Kód otvorí detail učebne, funguje aj obyčajným fotoaparátom v mobile bez nainštalovanej appky.
+        </p>
+        ${single ? '' : '<div class="row" role="group" aria-label="Budova" id="chips" style="flex-wrap:wrap;gap:8px"></div>'}
         <button type="button" class="btn primary block" data-action="print">${icon('print')} Vytlačiť</button>
       </div>
       <div class="labels" id="labels">${loadingHtml()}</div>
     </main>`
 
   function draw() {
-    const chip = (code, label) => `<button type="button" class="chip" aria-pressed="${building === code}" data-action="building" data-code="${esc(code)}">${esc(label)}</button>`
-    root.querySelector('#chips').innerHTML = chip('all', 'Všetky') + buildings.map((b) => chip(b.code, b.name)).join('')
+    if (!single) {
+      const chip = (code, label) => `<button type="button" class="chip" aria-pressed="${building === code}" data-action="building" data-code="${esc(code)}">${esc(label)}</button>`
+      root.querySelector('#chips').innerHTML = chip('all', 'Všetky') + buildings.map((b) => chip(b.code, b.name)).join('')
+    }
     if (!rooms) return
-    root.querySelector('#labels').innerHTML = rooms
-      .filter((r) => building === 'all' || r.building === building)
+    const list = rooms.filter((r) => building === 'all' || r.building === building)
+    if (single && !list.length) {
+      root.querySelector('#labels').innerHTML = '<p class="muted">Túto učebňu v appke nemáme.</p>'
+      return
+    }
+    root.querySelector('#labels').innerHTML = list
       .map(
         (r) => `
         <div class="label-card">
@@ -58,10 +68,11 @@ export default function labels(root) {
 
   Promise.all([api.listBuildings(), api.listRooms()]).then(async ([b, r]) => {
     buildings = b
-    rooms = r
+    rooms = single ? r.filter((room) => room.id === roomId.toUpperCase()) : r
+    if (single && rooms[0]) root.querySelector('#labels-title').textContent = `QR kód pre učebňu ${rooms[0].number}`
     draw()
-    const urls = await Promise.all(r.map((room) => toDataURL(roomUrl(room.id), { margin: 1, width: 240, color: { dark: '#232528', light: '#FFFFFF' } })))
-    r.forEach((room, i) => (codes[room.id] = urls[i]))
+    const urls = await Promise.all(rooms.map((room) => toDataURL(roomUrl(room.id), { margin: 1, width: 240, color: { dark: '#232528', light: '#FFFFFF' } })))
+    rooms.forEach((room, i) => (codes[room.id] = urls[i]))
     draw()
   })
 }

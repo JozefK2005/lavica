@@ -85,8 +85,8 @@ export default function scan(root) {
   async function openRoom(id) {
     const room = await api.getRoom(id)
     if (!room) {
-      toast(`Učebňu ${roomLabel(id, buildings, 'name')} sme nenašli`, 'error')
-      return false
+      go(`/u/${encodeURIComponent(id)}`)
+      return true
     }
     writeJSON(RECENT_KEY, [id, ...recent.filter((r) => r !== id)].slice(0, 5))
     go(`/u/${encodeURIComponent(id)}`)

@@ -8,16 +8,18 @@ import addInfo from './screens/addinfo.js'
 import report from './screens/report.js'
 import scan from './screens/scan.js'
 import labels from './screens/labels.js'
+import addRoom from './screens/addroom.js'
 
 const ROUTES = [
   [/^\/$/, today],
   [/^\/rozvrh$/, timetableEdit],
   [/^\/ucebne$/, rooms],
+  [/^\/ucebne\/nova(?:\/([^/]+))?$/, addRoom],
   [/^\/u\/([^/]+)$/, room],
   [/^\/u\/([^/]+)\/doplnit$/, addInfo],
   [/^\/u\/([^/]+)\/nahlasit$/, report],
   [/^\/scan$/, scan],
-  [/^\/stitky$/, labels]
+  [/^\/stitky(?:\/([^/]+))?$/, labels]
 ]
 
 const root = document.getElementById('app')
@@ -31,11 +33,12 @@ function render() {
     if (typeof cleanup === 'function') cleanup()
     cleanup = null
     clearErrorToast()
-    root.innerHTML = ''
-    root.onclick = root.onchange = root.oninput = root.onsubmit = root.onkeydown = null
+    const view = document.createElement('div')
+    view.style.display = 'contents'
+    root.replaceChildren(view)
     window.scrollTo(0, 0)
-    const params = m.slice(1).map((p) => decodeURIComponent(p))
-    cleanup = screen(root, ...params)
+    const params = m.slice(1).map((p) => (p === undefined ? undefined : decodeURIComponent(p)))
+    cleanup = screen(view, ...params)
     return
   }
   go('/')

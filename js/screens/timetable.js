@@ -88,7 +88,8 @@ export default function timetableEdit(root) {
                   </span>
                 </button>
                 <button type="button" class="icon-btn" style="border:none;background:var(--soft)" aria-label="Odstrániť ${esc(l.name)}" data-action="remove" data-id="${esc(l.id)}">${icon('close', { size: 16 })}</button>
-              </div>`
+              </div>
+              ${unknown && !l.guessed ? `<a href="${link('/ucebne/nova/' + encodeURIComponent(l.roomId))}" class="small" style="display:block;margin:0 0 8px 58px;font-weight:600">+ Pridať učebňu ${esc(roomNumber(l.roomId))} do appky</a>` : ''}`
               })
               .join('')}
           </div>

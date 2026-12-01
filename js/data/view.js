@@ -17,6 +17,18 @@ export function problemStatus(p) {
 
 export const STATUS_LABEL = { open: 'Otvorené', verifying: 'Overuje sa', resolved: 'Vyriešené' }
 
+export const ROOM_VERIFY_AFTER = 3
+
+export function roomVerified(r) {
+  return r.official || r.confirmations >= ROOM_VERIFY_AFTER
+}
+
+export function normalizeRoomNumber(value) {
+  return String(value ?? '').toUpperCase().replace(/[\s\-_/.]/g, '')
+}
+
+export const ROOM_NUMBER_RE = /^[A-Z0-9]{1,8}$/
+
 export function packItemsForRooms(rooms) {
   const items = []
   for (const r of rooms) {

@@ -28,6 +28,7 @@ const SHELL = [
   './js/screens/report.js',
   './js/screens/scan.js',
   './js/screens/labels.js',
+  './js/screens/addroom.js',
   './vendor/supabase.js',
   './vendor/jsqr.js',
   './vendor/qrcode.js'

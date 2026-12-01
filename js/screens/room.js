@@ -1,5 +1,6 @@
 import { api } from '../data/api.js'
-import { RESOLVE_AFTER, STATUS_LABEL } from '../data/view.js'
+import { RESOLVE_AFTER, ROOM_VERIFY_AFTER, STATUS_LABEL } from '../data/view.js'
+import { roomBuilding, roomNumber } from '../data/rooms.js'
 import { ago, formatDate } from '../lib/dates.js'
 import { backButton, bottomNav, errorHtml, esc, icon, link, loadingHtml, plural, roomLink, toast } from '../ui.js'
 
@@ -43,9 +44,10 @@ export default function room(root, id) {
       root.innerHTML = `
         <main class="screen">
           ${backButton()}
-          <h1>Učebňu ${esc(id)} nepoznáme</h1>
-          <p class="muted">Skontroluj číslo alebo ju vyhľadaj v zozname.</p>
-          <a href="${link('/ucebne')}" class="btn primary block">Zoznam učební</a>
+          <h1>Učebňu ${esc(roomNumber(id))} v appke zatiaľ nemáme</h1>
+          <p class="muted" style="margin:0;line-height:1.5">${roomBuilding(id) ? `Budova ${esc(roomBuilding(id))}. ` : ''}Ak existuje, pridaj ju, aby ju mohli používať aj ostatní.</p>
+          ${/^[A-Z0-9]{1,4}-[A-Z0-9]{1,8}$/i.test(id) ? `<a href="${link('/ucebne/nova/' + encodeURIComponent(id))}" class="btn primary block">Pridať učebňu ${esc(roomNumber(id))}</a>` : ''}
+          <a href="${link('/ucebne')}" class="btn ghost block">Zoznam učební</a>
         </main>
         ${bottomNav()}`
       return
@@ -80,6 +82,8 @@ export default function room(root, id) {
           </div>
           ${r.updatedAt ? `<span class="small muted" style="text-align:right">Aktualizované<br>${ago(r.updatedAt)}</span>` : ''}
         </div>
+
+        ${r.verified ? '' : unverifiedCard()}
 
         ${
           highlights.length
@@ -162,8 +166,29 @@ export default function room(root, id) {
           <a href="${roomLink(r.id, '/doplnit')}" class="btn primary grow">Doplniť info</a>
           <a href="${roomLink(r.id, '/nahlasit')}" class="btn ghost grow">Nahlásiť problém</a>
         </div>
+
+        <a href="${link('/stitky/' + encodeURIComponent(r.id))}" class="small" style="align-self:center;display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:600">
+          ${icon('qr', { size: 16 })} Vytlačiť QR kód na dvere tejto učebne
+        </a>
       </main>
       ${bottomNav()}`
+  }
+
+  function unverifiedCard() {
+    const left = ROOM_VERIFY_AFTER - r.confirmations
+    return `
+      <section class="card warn stack" aria-label="Neoverená učebňa">
+        <div class="row between" style="align-items:flex-start">
+          <b style="font-size:16px">Túto učebňu pridal študent</b>
+          <span class="status verifying">Neoverená</span>
+        </div>
+        <span class="small" style="color:var(--warn-ink)">Potvrdenia ${r.confirmations} z ${ROOM_VERIFY_AFTER}. Overená bude, keď jej existenciu potvrdia ešte ${left} ${plural(left, 'študent', 'študenti', 'študentov')}.</span>
+        ${
+          r.addedByMe
+            ? '<span class="small" style="color:var(--warn-ink);font-weight:600">Pridal si ju ty, potvrdiť ju musia iní.</span>'
+            : `<button type="button" class="btn small" style="align-self:flex-start;background:${r.myConfirm ? 'var(--card)' : 'var(--indigo)'};color:${r.myConfirm ? 'var(--ink)' : '#fff'};border:1px solid var(--indigo)" aria-pressed="${r.myConfirm}" ${busy ? 'disabled' : ''} data-action="room-confirm">${r.myConfirm ? 'Potvrdené · zrušiť' : 'Áno, táto učebňa existuje'}</button>`
+        }
+      </section>`
   }
 
   function equipmentRow(e) {
@@ -220,6 +245,8 @@ export default function room(root, id) {
       window.scrollTo({ top: 0, behavior: 'smooth' })
     }
     if (a === 'resolved') (showResolved = !showResolved), draw()
+    if (a === 'room-confirm')
+      run(() => api.setRoomConfirm(r.id, !r.myConfirm), r.myConfirm ? null : r.confirmations + 1 >= ROOM_VERIFY_AFTER ? 'Učebňa je overená' : 'Ďakujeme, potvrdené')
     if (a === 'confirm') {
       const eq = r.equipment.find((x) => String(x.id) === btn.dataset.id)
       const mine = eq.myVote === eq.status
