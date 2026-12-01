@@ -3,5 +3,5 @@
 // Hodnoty nájdeš v Supabase: Project Settings → API (Project URL a anon public key).
 // Anon kľúč je verejný (bezpečnosť riešia pravidlá RLS v databáze), môže byť v repe.
 
-export const SUPABASE_URL = ''
-export const SUPABASE_ANON_KEY = ''
+export const SUPABASE_URL = 'https://ylckrlfermwasxkwxdec.supabase.co'
+export const SUPABASE_ANON_KEY = 'sb_publishable_bJhwYU5aloBJExReBiLdYw_IOtAKwnA'
