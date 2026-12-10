@@ -1,8 +1,6 @@
 import { api } from '../data/api.js'
 import { buildingName, roomBuilding, roomKey, roomNumber } from '../data/rooms.js'
-import { SAMPLE_TIMETABLE } from '../data/seed.js'
 import { getTimetable, newId, saveTimetable, WEEK_LABEL } from '../data/timetable.js'
-import { parseIcs } from '../lib/ics.js'
 import { DAY_ACC, DAY_SHORT, timeToMinutes } from '../lib/dates.js'
 import { readJSON, writeJSON } from '../lib/storage.js'
 import { backButton, esc, icon, link, plural, toast } from '../ui.js'
@@ -40,22 +38,6 @@ export default function timetableEdit(root) {
         <div class="stack" style="gap:8px">
           <h1>Zadaj celý rozvrh naraz</h1>
           <p class="muted" style="margin:0;line-height:1.5">Stačí raz na semester. Ukladá sa len v tvojom telefóne.</p>
-        </div>
-
-        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
-          <button type="button" class="card stack" data-action="ics" style="text-align:left;background:var(--indigo);color:#fff;border-color:var(--indigo)">
-            ${icon('upload', { color: 'var(--blue)' })}
-            <span><b style="display:block">Import z kalendára</b><span class="small" style="color:#CDEBFF">súbor .ics z AIS alebo Google</span></span>
-          </button>
-          <button type="button" class="card stack" data-action="sample" style="text-align:left">
-            ${icon('calendar')}
-            <span><b style="display:block">Ukážkový rozvrh</b><span class="small muted">na vyskúšanie appky</span></span>
-          </button>
-        </div>
-        <input id="ics-file" type="file" accept=".ics,text/calendar" class="sr-only" aria-label="Vybrať súbor .ics" tabindex="-1">
-
-        <div class="row" style="font-size:13px">
-          <div class="grow" style="height:1px;background:var(--line)"></div><span class="muted">alebo ručne</span><div class="grow" style="height:1px;background:var(--line)"></div>
         </div>
 
         <section class="card stack">
@@ -121,6 +103,7 @@ export default function timetableEdit(root) {
           <div class="row" role="group" aria-labelledby="f-building-label" style="flex-wrap:wrap;gap:8px">
             ${buildings.map((b) => `<button type="button" class="chip" aria-pressed="${f.building === b.code}" data-action="building" data-code="${esc(b.code)}">${esc(b.name)}</button>`).join('')}
           </div>
+          <a href="${link('/ucebne/nova')}" class="small" style="font-weight:600">Chýba budova? Pridaj ju aj s učebňou</a>
         </div>
         <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
           <div class="field"><label for="f-room">Učebňa</label><input id="f-room" name="number" class="input" list="rooms-list" value="${esc(f.number)}" placeholder="108" autocapitalize="characters"></div>
@@ -168,41 +151,17 @@ export default function timetableEdit(root) {
     toast(msg)
   }
 
-  async function importIcs(file) {
-    try {
-      const parsed = parseIcs(await file.text(), buildings, buildings[0]?.code || '')
-      if (!parsed.length) return toast('V súbore sme nenašli žiadne hodiny', 'error')
-      update(parsed.map((l) => ({ ...l, id: newId() })))
-      form = null
-      draw()
-      const guessed = parsed.filter((l) => l.guessed).length
-      toast(
-        guessed ? `Načítaných ${parsed.length} hodín. Pri ${guessed} sme nespoznali budovu, skontroluj ich.` : `Načítaných ${parsed.length} hodín. Skontroluj ich.`,
-        guessed ? 'error' : 'ok'
-      )
-    } catch {
-      toast('Súbor sa nepodarilo prečítať', 'error')
-    }
-  }
-
   root.onclick = (e) => {
     const btn = e.target.closest('[data-action]')
     if (!btn) return
     const action = btn.dataset.action
-    if (action === 'ics') root.querySelector('#ics-file').click()
-    if (action === 'sample') {
-      update(SAMPLE_TIMETABLE.map((l) => ({ ...l, id: newId() })))
-      form = null
-      draw()
-      toast('Ukážkový rozvrh načítaný')
-    }
     if (action === 'day') {
       day = Number(btn.dataset.i)
       form = null
       draw()
     }
     if (action === 'new') {
-      form = { editId: null, name: '', building: defaultBuilding(), number: '', from: '', to: '', type: 'Prednáška', week: 'kazdy' }
+      form = emptyForm()
       draw()
       root.querySelector('#f-name')?.focus()
     }
@@ -233,13 +192,12 @@ export default function timetableEdit(root) {
     submitForm()
   }
 
-  root.onchange = (e) => {
-    if (e.target.id !== 'ics-file') return
-    const file = e.target.files?.[0]
-    e.target.value = ''
-    if (file) importIcs(file)
+  function emptyForm() {
+    return { editId: null, name: '', building: defaultBuilding(), number: '', from: '', to: '', type: 'Prednáška', week: 'kazdy' }
   }
 
+  // prázdny rozvrh → formulár je rovno otvorený, nech sa dá hneď písať
+  if (!lessons.length) form = emptyForm()
   draw()
   Promise.all([api.listBuildings(), api.listRooms()])
     .then(([b, r]) => {

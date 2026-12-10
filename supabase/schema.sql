@@ -3,7 +3,11 @@ create table if not exists buildings (
   name    text not null,                 
   short   text not null,                
   aliases text[] not null default '{}',  
-  sort    int not null default 0
+  sort    int not null default 0,
+  user_id uuid references auth.users(id),
+  created_at timestamptz not null default now(),
+  constraint buildings_code_format check (code ~ '^[A-Z0-9]{1,16}$'),
+  constraint buildings_name_length check (char_length(name) between 2 and 60)
 );
 
 create table if not exists rooms (
@@ -131,6 +135,7 @@ create policy "add photo" on photos for insert to authenticated with check (user
 create policy "add problem" on problems for insert to authenticated with check (user_id = auth.uid());
 create policy "vote problem" on problem_votes for insert to authenticated with check (user_id = auth.uid());
 create policy "remove own problem vote" on problem_votes for delete to authenticated using (user_id = auth.uid());
+create policy "add building" on buildings for insert to authenticated with check (user_id = auth.uid());
 create policy "add room" on rooms for insert to authenticated with check (user_id = auth.uid());
 create policy "confirm room" on room_confirmations for insert to authenticated
   with check (user_id = auth.uid() and not exists (select 1 from rooms r where r.id = room_id and r.user_id = auth.uid()));
@@ -160,28 +165,6 @@ on conflict (id) do nothing;
 insert into rooms (id, building, number, name, floor) values
   ('L9-P25',   'L9',  'P25',   'Poslucháreň P25',                    'blok B, prízemie'),
   ('L9-P27',   'L9',  'P27',   'Poslucháreň P27',                    'blok B, prízemie'),
-  ('L9-A204',  'L9',  'A204',  'Učebňa A204',                        'blok A, 2. poschodie'),
-  ('L9-A504',  'L9',  'A504',  'Aurora – prednášková miestnosť',     'blok A, 5. poschodie'),
-  ('L9-A512',  'L9',  'A512',  'Hyperion – laboratórium IoT',        'blok A, 5. poschodie'),
-  ('L9-A514',  'L9',  'A514',  'Vulcan – laboratórium',              'blok A, 5. poschodie'),
-  ('L9-A532',  'L9',  'A532',  'Solaris – laboratórium',             'blok A, 5. poschodie'),
-  ('L9-A534',  'L9',  'A534',  'Romulus – laboratórium CNL',         'blok A, 5. poschodie'),
-  ('L9-A536',  'L9',  'A536',  'Abydos – laboratórium',              'blok A, 5. poschodie'),
-  ('L9-B501',  'L9',  'B501',  'Nyx – laboratórium',                 'blok B, 5. poschodie'),
-  ('L9-B519B', 'L9',  'B519B', 'Meridian – laboratórium CNL',        'blok B, 5. poschodie'),
-  ('L9-B520',  'L9',  'B520',  'Učebňa B520',                        'blok B, 5. poschodie'),
-  ('L9-B524',  'L9',  'B524',  'Kronos – laboratórium',              'blok B, 5. poschodie'),
-  ('L9-B526',  'L9',  'B526',  'Endor – laboratórium',               'blok B, 5. poschodie'),
-  ('L9-B527',  'L9',  'B527',  'Caprica – laboratórium IoT',         'blok B, 5. poschodie'),
-  ('L9-B529',  'L9',  'B529',  'Duna – laboratórium',                'blok B, 5. poschodie'),
-  ('PK6-PC1',  'PK6', 'PC1',   'Učebňa PC1 (S02)',                   'suterén'),
-  ('PK6-PC2',  'PK6', 'PC2',   'Učebňa PC2 (S03)',                   'suterén'),
-  ('PK6-PC5',  'PK6', 'PC5',   'Poslucháreň PC5 (S07)',              'suterén'),
-  ('PK6-PC6',  'PK6', 'PC6',   'Poslucháreň PC6 (S09)',              'suterén'),
-  ('PK6-PC14', 'PK6', 'PC14',  'Učebňa PC14 (104)',                  '1. poschodie'),
-  ('PK6-PC15', 'PK6', 'PC15',  'Učebňa PC15 (105)',                  '1. poschodie'),
-  ('PK6-PC16', 'PK6', 'PC16',  'Učebňa PC16 (107)',                  '1. poschodie'),
-  ('PK4-AVWS', 'PK4', 'AVWS',  'Aula VW Slovakia (Aula fyziky) 105', '1. poschodie'),
   ('N9-ZP1',   'N9',  'ZP1',   'Poslucháreň ZP1 (201)',              ''),
   ('N9-ZP4',   'N9',  'ZP4',   'Poslucháreň ZP4 (015)',              '')
 on conflict (id) do nothing;

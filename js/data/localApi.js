@@ -98,6 +98,15 @@ export const localApi = {
     return delay(roomView(String(id).toUpperCase()))
   },
 
+  async addBuilding({ code, name }) {
+    const d = load()
+    if (!d.buildings.some((b) => b.code === code)) {
+      d.buildings.push({ code, name, short: name, aliases: [name.toUpperCase()] })
+      persist()
+    }
+    return delay(code)
+  },
+
   async addRoom({ building, number, name, floor }) {
     const d = load()
     const id = `${building}-${number}`.toUpperCase()

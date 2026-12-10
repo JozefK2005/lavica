@@ -1,10 +1,11 @@
 import { api } from '../data/api.js'
 import { roomBuilding, roomNumber } from '../data/rooms.js'
-import { normalizeRoomNumber, ROOM_NUMBER_RE, ROOM_VERIFY_AFTER } from '../data/view.js'
+import { buildingCodeFromName, findBuilding, normalizeRoomNumber, ROOM_NUMBER_RE, ROOM_VERIFY_AFTER } from '../data/view.js'
 import { readJSON, writeJSON } from '../lib/storage.js'
 import { backButton, esc, go, toast } from '../ui.js'
 
 const LAST_BUILDING = 'ucebne:lastBuilding'
+const NEW = '__new__' // „Iná budova“
 const FLOORS = ['suterén', 'prízemie', '1. poschodie', '2. poschodie', '3. poschodie', '4. poschodie', '5. poschodie', '6. poschodie']
 
 export default function addRoom(root, prefillId) {
@@ -13,12 +14,13 @@ export default function addRoom(root, prefillId) {
   const form = {
     building: prefillId ? roomBuilding(prefillId) : readJSON(LAST_BUILDING, ''),
     number: prefillId ? roomNumber(prefillId) : '',
+    newBuilding: '',
     name: '',
     floor: ''
   }
 
   function sync() {
-    for (const key of ['number', 'name', 'floor']) {
+    for (const key of ['number', 'newBuilding', 'name', 'floor']) {
       const el = root.querySelector(`[name="${key}"]`)
       if (el) form[key] = el.value
     }
@@ -26,7 +28,7 @@ export default function addRoom(root, prefillId) {
 
   function draw() {
     sync()
-    if (!buildings.some((b) => b.code === form.building)) form.building = buildings[0]?.code || form.building
+    if (form.building !== NEW && !buildings.some((b) => b.code === form.building)) form.building = buildings[0]?.code || form.building
     root.innerHTML = `
       <main class="screen no-nav">
         <div class="topbar">${backButton()}</div>
@@ -42,8 +44,14 @@ export default function addRoom(root, prefillId) {
             <span id="b-label" style="font-size:13px;font-weight:600;color:#33363D">Budova</span>
             <div class="row" role="group" aria-labelledby="b-label" style="flex-wrap:wrap;gap:8px">
               ${buildings.map((b) => `<button type="button" class="chip" aria-pressed="${form.building === b.code}" data-action="building" data-code="${esc(b.code)}">${esc(b.name)}</button>`).join('')}
+              <button type="button" class="chip" aria-pressed="${form.building === NEW}" data-action="building" data-code="${NEW}">+ Iná budova</button>
             </div>
           </div>
+          ${form.building === NEW ? `
+          <div class="field">
+            <label for="add-building">Názov budovy</label>
+            <input id="add-building" name="newBuilding" class="input" value="${esc(form.newBuilding)}" placeholder="napr. Vazovova 5" maxlength="60">
+          </div>` : ''}
 
           <div class="field">
             <label for="add-number">Číslo učebne</label>
@@ -72,14 +80,21 @@ export default function addRoom(root, prefillId) {
   async function submit() {
     sync()
     const number = normalizeRoomNumber(form.number)
+    const newName = form.newBuilding.trim().replace(/\s+/g, ' ')
     if (!form.building) return toast('Vyber budovu', 'error')
+    if (form.building === NEW && (newName.length < 2 || !buildingCodeFromName(newName))) return toast('Napíš názov budovy', 'error')
     if (!number) return toast('Napíš číslo učebne', 'error')
     if (!ROOM_NUMBER_RE.test(number)) return toast('Číslo môže obsahovať len písmená a číslice (najviac 8)', 'error')
     saving = true
     draw()
     try {
-      const res = await api.addRoom({ building: form.building, number, name: form.name.trim(), floor: form.floor })
-      writeJSON(LAST_BUILDING, form.building)
+      let building = form.building
+      if (building === NEW) {
+        // ak už taká budova je, použijeme ju; inak ju založíme
+        building = findBuilding(buildings, newName)?.code || (await api.addBuilding({ code: buildingCodeFromName(newName), name: newName }))
+      }
+      const res = await api.addRoom({ building, number, name: form.name.trim(), floor: form.floor })
+      writeJSON(LAST_BUILDING, building)
       toast(res.existed ? 'Táto učebňa už v appke je' : 'Učebňa pridaná. Doplň, čo v nej je.')
       go(`/u/${encodeURIComponent(res.id)}`)
     } catch (e) {

@@ -29,6 +29,17 @@ export function normalizeRoomNumber(value) {
 
 export const ROOM_NUMBER_RE = /^[A-Z0-9]{1,8}$/
 
+// „Vazovova 5“ → „VAZOVOVA5“ (kód budovy pre ID učební)
+export function buildingCodeFromName(name) {
+  return String(name ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16)
+}
+
+// existujúca budova s rovnakým názvom/aliasom/kódom (aby sa nezakladala dvakrát)
+export function findBuilding(buildings, name) {
+  const code = buildingCodeFromName(name)
+  return buildings.find((b) => b.code === code || [b.name, b.short, ...(b.aliases || [])].some((a) => buildingCodeFromName(a) === code))
+}
+
 export function packItemsForRooms(rooms) {
   const items = []
   for (const r of rooms) {

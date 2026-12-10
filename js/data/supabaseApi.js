@@ -123,6 +123,13 @@ export function createSupabaseApi(url, anonKey) {
       }
     },
 
+    async addBuilding({ code, name }) {
+      const me = await userId()
+      const { error } = await sb.from('buildings').insert({ code, name, short: name, aliases: [name.toUpperCase()], sort: 100, user_id: me })
+      if (error && error.code !== '23505') throw new Error(error.message)
+      return code
+    },
+
     async addRoom({ building, number, name, floor }) {
       const me = await userId()
       const id = `${building}-${number}`.toUpperCase()

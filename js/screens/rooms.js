@@ -41,7 +41,10 @@ export default function rooms(root) {
 
   function drawChips() {
     const chip = (code, label) => `<button type="button" class="chip" aria-pressed="${building === code}" data-action="building" data-code="${esc(code)}">${esc(label)}</button>`
-    chipsEl.innerHTML = chip('all', 'Všetky') + (data?.buildings || []).map((b) => chip(b.code, b.name)).join('')
+    // Len budovy, ktoré majú aspoň jednu učebňu
+    const withRooms = (data?.buildings || []).filter((b) => data.rooms.some((r) => r.building === b.code))
+    if (data && building !== 'all' && !withRooms.some((b) => b.code === building)) building = 'all'
+    chipsEl.innerHTML = chip('all', 'Všetky') + withRooms.map((b) => chip(b.code, b.name)).join('')
   }
 
   function drawList() {

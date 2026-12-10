@@ -20,33 +20,11 @@ export const BUILDINGS = [
 const room = (code, number, name, floor, seats = null) => ({ id: `${code}-${number}`.toUpperCase(), building: code, number, name, floor, seats })
 
 export const SEED = {
-  v: 5,
+  v: 6,
   buildings: BUILDINGS,
   rooms: [
     room('L9', 'P25', 'Poslucháreň P25', 'blok B, prízemie'),
     room('L9', 'P27', 'Poslucháreň P27', 'blok B, prízemie'),
-    room('L9', 'A204', 'Učebňa A204', 'blok A, 2. poschodie'),
-    room('L9', 'A504', 'Aurora – prednášková miestnosť', 'blok A, 5. poschodie'),
-    room('L9', 'A512', 'Hyperion – laboratórium IoT', 'blok A, 5. poschodie'),
-    room('L9', 'A514', 'Vulcan – laboratórium', 'blok A, 5. poschodie'),
-    room('L9', 'A532', 'Solaris – laboratórium', 'blok A, 5. poschodie'),
-    room('L9', 'A534', 'Romulus – laboratórium CNL', 'blok A, 5. poschodie'),
-    room('L9', 'A536', 'Abydos – laboratórium', 'blok A, 5. poschodie'),
-    room('L9', 'B501', 'Nyx – laboratórium', 'blok B, 5. poschodie'),
-    room('L9', 'B519B', 'Meridian – laboratórium CNL', 'blok B, 5. poschodie'),
-    room('L9', 'B520', 'Učebňa B520', 'blok B, 5. poschodie'),
-    room('L9', 'B524', 'Kronos – laboratórium', 'blok B, 5. poschodie'),
-    room('L9', 'B526', 'Endor – laboratórium', 'blok B, 5. poschodie'),
-    room('L9', 'B527', 'Caprica – laboratórium IoT', 'blok B, 5. poschodie'),
-    room('L9', 'B529', 'Duna – laboratórium', 'blok B, 5. poschodie'),
-    room('PK6', 'PC1', 'Učebňa PC1 (S02)', 'suterén'),
-    room('PK6', 'PC2', 'Učebňa PC2 (S03)', 'suterén'),
-    room('PK6', 'PC5', 'Poslucháreň PC5 (S07)', 'suterén'),
-    room('PK6', 'PC6', 'Poslucháreň PC6 (S09)', 'suterén'),
-    room('PK6', 'PC14', 'Učebňa PC14 (104)', '1. poschodie'),
-    room('PK6', 'PC15', 'Učebňa PC15 (105)', '1. poschodie'),
-    room('PK6', 'PC16', 'Učebňa PC16 (107)', '1. poschodie'),
-    room('PK4', 'AVWS', 'Aula VW Slovakia (Aula fyziky) 105', '1. poschodie'),
     room('V4', '009', 'Učebňa V4 009', ''),
     room('V4', '102', 'Učebňa V4 102', ''),
     room('V4', '147', 'Učebňa V4 147', ''),
@@ -62,17 +40,6 @@ export const SEED = {
     { id: 'e4', roomId: 'L9-P25', key: 'pocitace', label: 'Počítače', yes: 0, no: 12 },
     { id: 'e5', roomId: 'L9-P25', key: 'wifi', label: 'Wi-Fi (eduroam)', yes: 6, no: 0 },
 
-    { id: 'e7', roomId: 'L9-A534', key: 'pocitace', label: 'Počítače', yes: 18, no: 0 },
-    { id: 'e8', roomId: 'L9-A534', key: 'wifi', label: 'Wi-Fi (eduroam)', yes: 7, no: 1 },
-    { id: 'e9', roomId: 'L9-A534', key: 'projektor', label: 'Projektor + HDMI', yes: 5, no: 0 },
-    { id: 'e10', roomId: 'L9-A534', key: 'zasuvky', label: 'Zásuvky pri laviciach', yes: 8, no: 0 },
-
-    { id: 'e11', roomId: 'PK6-PC1', key: 'pocitace', label: 'Počítače', yes: 9, no: 0 },
-    { id: 'e12', roomId: 'PK6-PC1', key: 'klima', label: 'Klimatizácia', yes: 0, no: 4 },
-
-    { id: 'e14', roomId: 'PK4-AVWS', key: 'projektor', label: 'Projektor + HDMI', yes: 12, no: 0 },
-    { id: 'e15', roomId: 'PK4-AVWS', key: 'zasuvky', label: 'Zásuvky pri laviciach', yes: 0, no: 10 },
-
     { id: 'e17', roomId: 'N9-ZP1', key: 'projektor', label: 'Projektor + HDMI', yes: 21, no: 0 },
     { id: 'e18', roomId: 'N9-ZP1', key: 'zasuvky', label: 'Zásuvky pri laviciach', yes: 0, no: 15 },
     { id: 'e19', roomId: 'N9-ZP1', key: 'wifi', label: 'Wi-Fi (eduroam)', yes: 2, no: 9 }
@@ -80,8 +47,6 @@ export const SEED = {
   tips: [
     { id: 't1', roomId: 'L9-P25', text: 'Nabitý notebook – zásuvky sú len pri stenách', createdAt: days(12) },
     { id: 't2', roomId: 'L9-P25', text: 'Redukcia na HDMI, ak prezentuješ', createdAt: days(6) },
-    { id: 't4', roomId: 'L9-A534', text: 'Prihlasovacie údaje do školskej siete', createdAt: days(20) },
-    { id: 't5', roomId: 'PK6-PC1', text: 'Mikina – v suteréne býva chladno', createdAt: days(9) },
     { id: 't6', roomId: 'N9-ZP1', text: 'Príď skôr, predné rady sa rýchlo zaplnia', createdAt: days(4) },
     { id: 't7', roomId: 'N9-ZP1', text: 'Mobilné dáta – Wi-Fi tu takmer nejde', createdAt: days(3) }
   ],
@@ -94,18 +59,3 @@ export const SEED = {
   mine: { votes: {}, problemVotes: {} },
   nextProblemId: 2481
 }
-
-export const SAMPLE_TIMETABLE = [
-  { day: 0, from: '07:30', to: '09:00', name: 'Matematika', type: 'Prednáška', roomId: 'L9-P25', week: 'kazdy' },
-  { day: 0, from: '09:50', to: '11:20', name: 'Fyzika', type: 'Prednáška', roomId: 'PK4-AVWS', week: 'kazdy' },
-  { day: 0, from: '11:40', to: '13:10', name: 'Angličtina', type: 'Seminár', roomId: 'PK6-PC14', week: 'kazdy' },
-  { day: 1, from: '08:00', to: '09:30', name: 'Programovanie', type: 'Cvičenie', roomId: 'L9-A534', week: 'kazdy' },
-  { day: 1, from: '10:00', to: '11:30', name: 'Databázy', type: 'Cvičenie', roomId: 'V4-147', week: 'parny' },
-  { day: 2, from: '07:30', to: '09:00', name: 'Matematika', type: 'Prednáška', roomId: 'L9-P25', week: 'kazdy' },
-  { day: 2, from: '09:50', to: '11:20', name: 'Ekonómia', type: 'Prednáška', roomId: 'N9-ZP1', week: 'kazdy' },
-  { day: 3, from: '07:30', to: '09:00', name: 'Umelá inteligencia', type: 'Prednáška', roomId: 'L9-P25', week: 'kazdy' },
-  { day: 3, from: '09:50', to: '11:20', name: 'Lineárna algebra', type: 'Cvičenie', roomId: 'L9-P27', week: 'kazdy' },
-  { day: 3, from: '12:00', to: '13:30', name: 'Seminár AI', type: 'Seminár', roomId: 'V4-102', week: 'neparny' },
-  { day: 4, from: '08:00', to: '09:30', name: 'Programovanie', type: 'Prednáška', roomId: 'N9-ZP1', week: 'kazdy' },
-  { day: 4, from: '10:00', to: '11:30', name: 'Etika', type: 'Seminár', roomId: 'V4-009', week: 'kazdy' }
-]

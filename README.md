@@ -27,7 +27,7 @@ js/ui.js                spoločné pomôcky: esc(), icon(), toast(), bottomNav()
 js/config.js            nastavenie Supabase (prázdne = demo režim)
 js/screens/             jedna obrazovka = jeden súbor
   today.js              #/            rozvrh na zajtra, čo si zbaliť
-  timetable.js          #/rozvrh      zadanie rozvrhu (.ics import, ručne)
+  timetable.js          #/rozvrh      zadanie rozvrhu (ručne)
   rooms.js              #/ucebne      zoznam učební podľa budov
   room.js               #/u/L9-P25    detail učebne
   addinfo.js            #/u/…/doplnit doplniť vybavenie, fotky, tip
