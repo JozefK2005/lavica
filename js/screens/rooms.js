@@ -12,7 +12,6 @@ export default function rooms(root) {
   root.innerHTML = `
     <main class="screen">
       <h1>Učebne</h1>
-      <div class="row" role="group" aria-label="Budova" id="building-chips" style="flex-wrap:wrap;gap:8px"></div>
       <div class="field">
         <label for="room-q" class="sr-only">Hľadať učebňu</label>
         <div style="position:relative">
@@ -20,6 +19,7 @@ export default function rooms(root) {
           <input id="room-q" class="input" style="padding-left:44px" placeholder="Číslo alebo názov učebne" inputmode="search">
         </div>
       </div>
+      <div class="chips" role="group" aria-label="Budova" id="building-chips">${'<span class="chip skeleton" aria-hidden="true"></span>'.repeat(3)}</div>
       <div id="room-list" class="stack" style="gap:18px">${loadingHtml()}</div>
       <div class="stack" style="margin-top:8px">
         <a href="${link('/ucebne/nova')}" class="btn dashed block">+ Pridať učebňu</a>
@@ -51,9 +51,15 @@ export default function rooms(root) {
     if (error) return (listEl.innerHTML = errorHtml(error))
     if (!data) return (listEl.innerHTML = loadingHtml())
     const q = searchEl.value.trim().toLowerCase()
-    const visible = data.rooms.filter(
-      (r) => (building === 'all' || r.building === building) && (!q || `${r.number} ${r.name || ''} ${r.buildingName} ${r.floor}`.toLowerCase().includes(q))
-    )
+    const matches = data.rooms.filter((r) => !q || `${r.number} ${r.name || ''} ${r.buildingName} ${r.floor}`.toLowerCase().includes(q))
+    let visible = matches.filter((r) => building === 'all' || r.building === building)
+    // filter budovy by skryl hľadanú učebňu z inej budovy → ukážeme ju aj tak, s vysvetlením
+    let note = ''
+    if (q && !visible.length && matches.length) {
+      visible = matches
+      const bName = data.buildings.find((b) => b.code === building)?.name || ''
+      note = `<p class="small muted" style="margin:0">V budove ${esc(bName)} sme „${esc(searchEl.value.trim())}“ nenašli, ukazujeme výsledky zo všetkých budov.</p>`
+    }
     const groups = data.buildings
       .map((b) => ({ ...b, rooms: visible.filter((r) => r.building === b.code).sort((x, y) => x.number.localeCompare(y.number, 'sk', { numeric: true })) }))
       .filter((g) => g.rooms.length)
@@ -62,7 +68,7 @@ export default function rooms(root) {
       listEl.innerHTML = `<p class="muted">Učebňu „${esc(searchEl.value)}“ sme v tejto budove nenašli. <a href="${link('/ucebne/nova')}">Pridať učebňu</a></p>`
       return
     }
-    listEl.innerHTML = groups
+    listEl.innerHTML = note + groups
       .map(
         (g) => `
       <section class="stack" style="gap:10px" aria-labelledby="b-${esc(g.code)}">
@@ -125,6 +131,5 @@ export default function rooms(root) {
     }
   }
 
-  drawChips()
   load()
 }

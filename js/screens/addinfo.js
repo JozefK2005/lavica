@@ -5,7 +5,7 @@ import { backButton, errorHtml, esc, icon, loadingHtml, plural, roomLink, toast 
 const OPTIONS = [
   ['ano', 'Áno'],
   ['nie', 'Nie'],
-  ['', '?']
+  ['', 'Neviem']
 ]
 const MAX_TIP = 80
 
@@ -25,7 +25,19 @@ export default function addInfo(root, id) {
     if (tipEl) tip = tipEl.value
   }
 
-  const changes = () => items.filter((i) => i.vote !== i.original).length + photos.length + (tip.trim() ? 1 : 0)
+  // ukladá sa len zmenená vec; nová vec s „Neviem“ sa neuloží vôbec
+  const changedItems = () => items.filter((i) => i.vote !== i.original && (i.id || i.vote))
+  const changes = () => changedItems().length + photos.length + (tip.trim() ? 1 : 0)
+  function summary(c) {
+    return [
+      c.items ? `${c.items} ${plural(c.items, 'vec', 'veci', 'vecí')} vo vybavení` : '',
+      c.photos ? `${c.photos} ${plural(c.photos, 'fotku', 'fotky', 'fotiek')}` : '',
+      c.tip ? 'tip' : ''
+    ]
+      .filter(Boolean)
+      .join(', ')
+      .replace(/, ([^,]*)$/, ' a $1')
+  }
 
   function draw() {
     sync()
@@ -40,7 +52,7 @@ export default function addInfo(root, id) {
             <span class="badge">${icon('check', { size: 40, stroke: 2.6 })}</span>
             <h1>Ďakujeme!</h1>
             <p class="muted" style="margin:0;max-width:300px;line-height:1.5">
-              Pridal si ${done} ${plural(done, 'zmenu', 'zmeny', 'zmien')} k učebni ${esc(r.number)} (${esc(r.buildingShort)}). Uvidia ich všetci, ktorí tu majú hodinu.
+              K učebni ${esc(r.number)} (${esc(r.buildingShort)}) sme uložili ${summary(done)}. Uvidia to všetci, ktorí tu majú hodinu.
             </p>
             <a href="${roomLink(r.id)}" class="btn primary block">Späť na učebňu</a>
           </div>
@@ -78,12 +90,14 @@ export default function addInfo(root, id) {
           <span class="small muted">Odfoť tabuľu, zásuvky a výhľad z lavíc. Prosím bez ľudí na fotke.</span>
         </section>
 
+        <p class="small muted" style="margin:0 0 -8px;line-height:1.5">Vyplň len to, čo vieš. Čo necháš na <b>Neviem</b>, nezmeníme.</p>
         <section class="card" style="padding-top:4px;padding-bottom:4px" aria-label="Vybavenie">
           ${items
             .map(
               (it, idx) => `
             <div class="list-row">
               <span class="grow" style="font-size:15px;font-weight:500">${esc(it.label)}</span>
+              ${it.id ? '' : it.key === 'vlastne' ? `<button type="button" class="icon-btn" style="width:36px;height:36px" aria-label="Odstrániť ${esc(it.label)}" data-action="remove-item" data-i="${idx}">${icon('close', { size: 14 })}</button>` : ''}
               <div class="seg" role="group" aria-label="${esc(it.label)}">
                 ${OPTIONS.map(([val, text]) => `<button type="button" aria-pressed="${(it.vote || '') === val}" data-action="vote" data-i="${idx}" data-val="${val}">${text}</button>`).join('')}
               </div>
@@ -128,17 +142,14 @@ export default function addInfo(root, id) {
     saving = true
     draw()
     try {
-      for (const it of items.filter((i) => i.vote !== i.original)) {
-        let eqId = it.id
-        if (!eqId) {
-          if (!it.vote) continue
-          eqId = await api.addEquipment(r.id, it.label, it.key)
-        }
+      const changed = changedItems()
+      for (const it of changed) {
+        const eqId = it.id || (await api.addEquipment(r.id, it.label, it.key))
         await api.voteEquipment(eqId, it.vote)
       }
       for (const p of photos) await api.addPhoto(r.id, p.file)
       if (tip.trim()) await api.addTip(r.id, tip.trim())
-      done = n
+      done = { items: changed.length, photos: photos.length, tip: !!tip.trim() }
     } catch (e) {
       toast(e.message || 'Nepodarilo sa uložiť', 'error')
     }
@@ -160,6 +171,10 @@ export default function addInfo(root, id) {
       const it = items[Number(btn.dataset.i)]
       const val = btn.dataset.val || null
       it.vote = val && it.vote === val ? null : val
+      draw()
+    }
+    if (a === 'remove-item') {
+      items.splice(Number(btn.dataset.i), 1)
       draw()
     }
     if (a === 'open-item') {
@@ -200,10 +215,9 @@ export default function addInfo(root, id) {
     .then((data) => {
       r = data
       if (r) {
-        items = r.equipment.map((e) => ({ id: e.id, key: e.key, label: e.label, vote: e.myVote, original: e.myVote }))
-        for (const p of EQUIPMENT_PRESETS) {
-          if (!items.some((i) => i.key === p.key)) items.push({ id: null, key: p.key, label: p.label, vote: null, original: null })
-        }
+        const fromRoom = r.equipment.map((e) => ({ id: e.id, key: e.key, label: e.label, vote: e.myVote, original: e.myVote }))
+        items = EQUIPMENT_PRESETS.map((p) => fromRoom.find((i) => i.key === p.key) || { id: null, key: p.key, label: p.label, vote: null, original: null })
+        items.push(...fromRoom.filter((i) => !EQUIPMENT_PRESETS.some((p) => p.key === i.key)))
       }
       draw()
     })

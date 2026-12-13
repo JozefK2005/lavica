@@ -46,7 +46,7 @@ export function bottomNav(active) {
   return `
     <nav class="nav-bar" aria-label="Hlavná navigácia">
       <a href="#/" class="${cls('rozvrh')}" ${active === 'rozvrh' ? 'aria-current="page"' : ''}>${icon('calendar', { size: 22 })}Rozvrh</a>
-      <a href="#/scan" class="scan" aria-label="Skenovať QR kód učebne">${icon('qr', { size: 26 })}</a>
+      <a href="#/scan" class="scan" aria-label="Skenovať QR kód učebne"><span class="scan-circle">${icon('qr', { size: 26 })}</span>Skenovať QR</a>
       <a href="#/ucebne" class="${cls('ucebne')}" ${active === 'ucebne' ? 'aria-current="page"' : ''}>${icon('door', { size: 22 })}Učebne</a>
     </nav>`
 }

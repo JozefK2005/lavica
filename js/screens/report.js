@@ -1,7 +1,8 @@
 import { api } from '../data/api.js'
+import { RESOLVE_AFTER } from '../data/view.js'
 import { backButton, errorHtml, esc, icon, loadingHtml, plural, roomLink, toast } from '../ui.js'
 
-const CATEGORIES = ['Projektor', 'Zásuvky', 'Lavice, stoličky', 'Tabuľa, fixky', 'Kúrenie, okná', 'Wi-Fi', 'Iné']
+const CATEGORIES = ['Projektor', 'Zásuvky', 'Lavice, stoličky', 'Tabuľa, fixky', 'Kúrenie, okná', 'Dvere, zámky', 'Wi-Fi', 'Svetlá', 'Iné']
 
 export default function report(root, id) {
   let r = undefined
@@ -41,7 +42,7 @@ export default function report(root, id) {
                     <span class="small muted">Učebňa ${esc(r.number)} · ${esc(r.buildingName)}</span>
                   </div>`
             }
-            <p class="muted" style="margin:0;max-width:300px;line-height:1.5">Stav hlásenia uvidíš v detaile učebne. Keď to potvrdia ďalší, označíme ho ako vyriešené.</p>
+            <p class="muted" style="margin:0;max-width:300px;line-height:1.5">Hlásenie uvidíš v detaile učebne. Keď ${RESOLVE_AFTER} ${plural(RESOLVE_AFTER, 'študent potvrdí', 'študenti potvrdia', 'študentov potvrdí')} „Už funguje“, označíme ho ako vyriešené.</p>
             <a href="${roomLink(r.id)}" class="btn primary block">Späť na učebňu</a>
           </div>
         </main>`
@@ -85,6 +86,7 @@ export default function report(root, id) {
 
         <div class="field">
           <label for="desc" style="font-size:15px;color:var(--ink)">${dups.length ? 'Alebo popíš nový problém' : 'Popis problému'}</label>
+          ${cat === 'Iné' ? '<span class="small muted">Napíš, čoho sa problém týka, napr. „Dvere sa nedajú zamknúť“.</span>' : ''}
           <textarea id="desc" class="input" maxlength="300" placeholder="Čo presne sa deje?">${esc(text)}</textarea>
         </div>
 
@@ -95,7 +97,7 @@ export default function report(root, id) {
                 <span class="grow small">${esc(photo.file.name)}</span>
                 <button type="button" class="icon-btn" aria-label="Odstrániť fotku" data-action="remove-photo">${icon('close', { size: 16 })}</button>
               </div>`
-            : `<button type="button" class="btn dashed" data-action="add-photo">${icon('camera')} Pridať fotku</button>`
+            : `<button type="button" class="btn dashed" data-action="add-photo">${icon('camera')} Pridať fotku (nepovinné)</button>`
         }
         <input id="problem-photo" type="file" accept="image/*" capture="environment" class="sr-only" tabindex="-1" aria-hidden="true">
 
@@ -110,7 +112,7 @@ export default function report(root, id) {
       await api.setProblemVote(p.id, 'same', on)
       joined[p.id] = on
       draw()
-      if (on) toast('Pridal si sa k existujúcemu hláseniu')
+      if (on) toast('Hlas pridaný k existujúcemu hláseniu')
     } catch (e) {
       toast(e.message || 'Nepodarilo sa uložiť', 'error')
     }

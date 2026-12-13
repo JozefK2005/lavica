@@ -41,7 +41,7 @@ export default function scan(root) {
       <canvas id="canvas" hidden></canvas>
       <form class="stack" id="search-form" novalidate>
         <label for="room-id" style="font-weight:700">Alebo vyber budovu a zadaj číslo učebne</label>
-        <div class="row" role="group" aria-label="Budova" id="building-chips" style="flex-wrap:wrap;gap:8px"></div>
+        <div class="chips" role="group" aria-label="Budova" id="building-chips"></div>
         <div class="row">
           <input id="room-id" class="input grow" placeholder="napr. A534" autocapitalize="characters">
           <button type="submit" class="btn small primary" style="min-height:48px">Hľadať</button>
@@ -175,8 +175,10 @@ export default function scan(root) {
     openRoom(roomKey(building || buildings[0]?.code || '', number))
   }
 
-  api.listBuildings().then((b) => {
-    buildings = b
+  // rovnaké budovy ako filter v zozname učební: len tie, ktoré majú aspoň jednu učebňu
+  Promise.all([api.listBuildings(), api.listRooms()]).then(([b, rooms]) => {
+    buildings = b.filter((x) => rooms.some((r) => r.building === x.code))
+    if (building && !buildings.some((x) => x.code === building)) building = null
     drawChips()
   })
   startCamera()

@@ -14,13 +14,23 @@ export default function today(root) {
       <main class="screen">
         <div class="stack" style="gap:4px">
           <span class="eyebrow">Vitaj v Lavici</span>
-          <h1>Najprv zadaj rozvrh</h1>
+          <h1>Čo chceš urobiť?</h1>
         </div>
-        <p class="muted" style="margin:0;line-height:1.5">
-          Rozvrh zadáš raz na celý semester. Potom ti appka každý večer ukáže, čo ťa zajtra čaká, v ktorej učebni a čo si zbaliť.
-        </p>
-        <a href="${link('/rozvrh')}" class="btn primary block">Zadať rozvrh</a>
-        <a href="${link('/ucebne')}" class="btn ghost block">Najprv si pozrieť učebne</a>
+        <a href="${link('/ucebne')}" class="card choice">
+          <span class="ico">${icon('door', { size: 24 })}</span>
+          <span class="grow stack" style="gap:2px"><b style="font-size:16px">Pozrieť si učebňu</b><span class="small muted">Vybavenie, tipy a nahlásené problémy. Rozvrh netreba.</span></span>
+          ${icon('next', { size: 18, color: 'var(--muted)' })}
+        </a>
+        <a href="${link('/scan')}" class="card choice">
+          <span class="ico">${icon('qr', { size: 24 })}</span>
+          <span class="grow stack" style="gap:2px"><b style="font-size:16px">Naskenovať QR na dverách</b><span class="small muted">Otvorí detail učebne, pri ktorej stojíš.</span></span>
+          ${icon('next', { size: 18, color: 'var(--muted)' })}
+        </a>
+        <a href="${link('/rozvrh')}" class="card choice">
+          <span class="ico">${icon('calendar', { size: 24 })}</span>
+          <span class="grow stack" style="gap:2px"><b style="font-size:16px">Zadať rozvrh</b><span class="small muted">Raz na semester. Potom ti každý večer ukážeme, kde máš hodiny a čo si zbaliť.</span></span>
+          ${icon('next', { size: 18, color: 'var(--muted)' })}
+        </a>
       </main>
       ${bottomNav('rozvrh')}`
     return

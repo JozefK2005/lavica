@@ -59,6 +59,7 @@ export default function room(root, id) {
     const resolved = r.problems.filter((p) => p.status === 'resolved')
     const highlights = [...r.equipment].sort((a, b) => b.count - a.count).slice(0, 3)
     const subtitle = [r.buildingName, r.floor, r.seats ? `${r.seats} miest` : ''].filter(Boolean).join(' · ')
+    const empty = !r.equipment.length && !r.tips.length && !photos.length
 
     root.innerHTML = `
       <div class="photo-hero">
@@ -86,6 +87,26 @@ export default function room(root, id) {
         ${r.verified ? '' : unverifiedCard()}
 
         ${
+          open.length
+            ? `<a href="#pr-title" data-action="to-problems" class="warn-line" style="text-decoration:none;font-size:14px;padding:10px 12px">
+                ${icon('warn', { size: 18, color: 'var(--warn-strong)', stroke: 2.2 })}
+                <span class="grow">${open.length === 1 ? `Nahlásený problém: ${esc(open[0].text)}` : `${open.length} nahlásené problémy`}</span>
+                ${icon('next', { size: 16, color: 'var(--warn-strong)' })}
+              </a>`
+            : ''
+        }
+
+        ${
+          empty
+            ? `<section class="card dashed stack" aria-label="Zatiaľ bez informácií">
+                <b style="font-size:16px">O tejto učebni zatiaľ nič nevieme</b>
+                <span class="small muted" style="line-height:1.5">Nikto sem ešte nepridal vybavenie, fotky ani tipy. Ak si v nej bol(a), doplň, čo tam je – stačí pár klikov.</span>
+                <a href="${roomLink(r.id, '/doplnit')}" class="btn small primary">Doplniť info</a>
+              </section>`
+            : ''
+        }
+
+        ${
           highlights.length
             ? `<div style="display:grid;grid-template-columns:repeat(${highlights.length},minmax(0,1fr));gap:8px">
             ${highlights
@@ -102,22 +123,22 @@ export default function room(root, id) {
             : ''
         }
 
-        <section class="card accent stack" aria-labelledby="prep-title">
+        ${empty ? '' : `<section class="card accent stack" aria-labelledby="prep-title">
           <h2 id="prep-title" style="font-size:18px">Na čo sa pripraviť</h2>
           ${r.tips.length ? r.tips.slice(0, 5).map((t) => `<span style="font-size:15px;line-height:1.4">${esc(t.text)}</span>`).join('') : '<span style="font-size:15px">Zatiaľ žiadne tipy. Pridaj prvý.</span>'}
-        </section>
+        </section>`}
 
-        <section class="stack" aria-labelledby="eq-title">
+        ${empty ? '' : `<section class="stack" aria-labelledby="eq-title">
           <div class="row between" style="align-items:baseline">
             <h2 id="eq-title">Vybavenie</h2>
             ${r.equipment.length ? '<span class="small muted">Sedí to? Potvrď.</span>' : ''}
           </div>
           ${
             r.equipment.length === 0
-              ? `<div class="card dashed stack"><span>O vybavení tejto učebne zatiaľ nikto nič nepridal.</span><a href="${roomLink(r.id, '/doplnit')}" class="btn small primary">Buď prvý</a></div>`
+              ? `<div class="card dashed stack"><span>O vybavení tejto učebne zatiaľ nikto nič nepridal.</span><a href="${roomLink(r.id, '/doplnit')}" class="btn small primary">Doplniť info</a></div>`
               : `<div class="card" style="padding-top:4px;padding-bottom:4px">${r.equipment.map(equipmentRow).join('')}</div>`
           }
-        </section>
+        </section>`}
 
         <section class="stack" aria-labelledby="pr-title">
           <div class="row between">
@@ -185,8 +206,10 @@ export default function room(root, id) {
         <span class="small" style="color:var(--warn-ink)">Potvrdenia ${r.confirmations} z ${ROOM_VERIFY_AFTER}. Overená bude, keď jej existenciu potvrdia ešte ${left} ${plural(left, 'študent', 'študenti', 'študentov')}.</span>
         ${
           r.addedByMe
-            ? '<span class="small" style="color:var(--warn-ink);font-weight:600">Pridal si ju ty, potvrdiť ju musia iní.</span>'
-            : `<button type="button" class="btn small" style="align-self:flex-start;background:${r.myConfirm ? 'var(--card)' : 'var(--indigo)'};color:${r.myConfirm ? 'var(--ink)' : '#fff'};border:1px solid var(--indigo)" aria-pressed="${r.myConfirm}" ${busy ? 'disabled' : ''} data-action="room-confirm">${r.myConfirm ? 'Potvrdené · zrušiť' : 'Áno, táto učebňa existuje'}</button>`
+            ? '<span class="small" style="color:var(--warn-ink);font-weight:600">Túto učebňu si pridal(a) ty, potvrdiť ju musia iní.</span>'
+            : r.myConfirm
+              ? `<button type="button" class="btn small state-done" style="align-self:flex-start;color:var(--warn-ink)" aria-pressed="true" title="Zrušiť potvrdenie" ${busy ? 'disabled' : ''} data-action="room-confirm">${icon('check', { size: 16, stroke: 3 })}Potvrdil(a) si · <u>zrušiť</u></button>`
+              : `<button type="button" class="btn small" style="align-self:flex-start;background:var(--indigo);color:#fff" aria-pressed="false" ${busy ? 'disabled' : ''} data-action="room-confirm">Áno, táto učebňa existuje</button>`
         }
       </section>`
   }
@@ -204,7 +227,9 @@ export default function room(root, id) {
         </div>
         ${
           e.status !== 'unknown'
-            ? `<button type="button" class="btn small" style="min-height:44px;background:${mine ? 'var(--blue)' : 'var(--card)'};border:1px solid ${mine ? 'var(--blue)' : 'var(--line)'};color:var(--ink)" aria-pressed="${mine}" ${busy ? 'disabled' : ''} data-action="confirm" data-id="${esc(e.id)}">${mine ? 'Potvrdené' : 'Potvrdiť'}</button>`
+            ? mine
+              ? `<button type="button" class="btn small state-done" aria-pressed="true" title="Zrušiť potvrdenie" ${busy ? 'disabled' : ''} data-action="confirm" data-id="${esc(e.id)}">${icon('check', { size: 16, stroke: 3, color: 'var(--indigo)' })}Potvrdené</button>`
+              : `<button type="button" class="btn small ghost" aria-pressed="false" ${busy ? 'disabled' : ''} data-action="confirm" data-id="${esc(e.id)}">Potvrdiť</button>`
             : ''
         }
       </div>`
@@ -218,12 +243,12 @@ export default function room(root, id) {
           <span class="status ${p.status}">${STATUS_LABEL[p.status]}</span>
         </div>
         <span class="small" style="color:var(--warn-ink)">
-          ${esc(p.category)} · nahlásili ${p.same} ${plural(p.same, 'študent', 'študenti', 'študentov')} · od ${formatDate(new Date(p.createdAt))}${p.fixed > 0 ? ` · „funguje“ ${p.fixed}/${RESOLVE_AFTER}` : ''}
+          ${esc(p.category)} · ${plural(p.same, 'nahlásil', 'nahlásili', 'nahlásilo')} ${p.same} ${plural(p.same, 'študent', 'študenti', 'študentov')} · od ${formatDate(new Date(p.createdAt))}${p.fixed > 0 ? ` · „funguje“ ${p.fixed}/${RESOLVE_AFTER}` : ''}
         </span>
         <div class="row" style="flex-wrap:wrap">
           ${
             p.mine
-              ? '<span class="small" style="color:var(--warn-ink);font-weight:600">Toto si nahlásil ty</span>'
+              ? '<span class="small" style="color:var(--warn-ink);font-weight:600">Tvoje hlásenie</span>'
               : `<button type="button" class="btn small" style="background:${p.mySame ? 'var(--card)' : 'var(--indigo)'};color:${p.mySame ? 'var(--ink)' : '#fff'};border:1px solid var(--indigo)" aria-pressed="${p.mySame}" ${busy ? 'disabled' : ''} data-action="same" data-id="${p.id}">${p.mySame ? 'Aj tebe · zrušiť' : '+1 Aj mne'}</button>`
           }
           <button type="button" class="btn small" style="background:#FFF7E8;color:var(--warn-ink);border:1px solid #E8C48A" aria-pressed="${p.myFixed}" ${busy ? 'disabled' : ''} data-action="fixed" data-id="${p.id}">${p.myFixed ? 'Zrušiť „funguje“' : 'Už funguje'}</button>
@@ -245,6 +270,10 @@ export default function room(root, id) {
       window.scrollTo({ top: 0, behavior: 'smooth' })
     }
     if (a === 'resolved') (showResolved = !showResolved), draw()
+    if (a === 'to-problems') {
+      e.preventDefault() // # odkaz by zmenil route
+      root.querySelector('#pr-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
     if (a === 'room-confirm')
       run(() => api.setRoomConfirm(r.id, !r.myConfirm), r.myConfirm ? null : r.confirmations + 1 >= ROOM_VERIFY_AFTER ? 'Učebňa je overená' : 'Ďakujeme, potvrdené')
     if (a === 'confirm') {
@@ -254,7 +283,7 @@ export default function room(root, id) {
     }
     if (a === 'same' || a === 'fixed') {
       const p = r.problems.find((x) => String(x.id) === btn.dataset.id)
-      if (a === 'same') run(() => api.setProblemVote(p.id, 'same', !p.mySame), p.mySame ? null : 'Pridal si sa k hláseniu')
+      if (a === 'same') run(() => api.setProblemVote(p.id, 'same', !p.mySame), p.mySame ? null : 'Hlas pridaný k hláseniu')
       else
         run(
           () => api.setProblemVote(p.id, 'fixed', !p.myFixed),
