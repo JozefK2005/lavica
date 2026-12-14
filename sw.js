@@ -1,9 +1,10 @@
-const CACHE = 'lavica-v1'
+const CACHE = 'lavica-v2'
 const SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
   './css/styles.css',
+  './icons/favicon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './js/app.js',

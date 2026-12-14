@@ -4,6 +4,8 @@ import { toDataURL } from '../../vendor/qrcode.js'
 import { api } from '../data/api.js'
 import { backButton, esc, icon, loadingHtml } from '../ui.js'
 
+const MARK = `<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFBE3D"/><stop offset="1" stop-color="#FF9500"/></linearGradient></defs><path d="M50 0C77 0 88 0 94 6C100 12 100 23 100 50C100 77 100 88 94 94C88 100 77 100 50 100C23 100 12 100 6 94C0 88 0 77 0 50C0 23 0 12 6 6C12 0 23 0 50 0Z" fill="url(#lg)"/><path d="M35 22V78M35 56H67V78" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+
 // odkaz v QR kóde – otvorí priamo detail učebne
 export function roomUrl(id) {
   return `${location.origin}${location.pathname}#/u/${encodeURIComponent(id)}`
@@ -27,7 +29,7 @@ export default function labels(root, roomId) {
         ${single ? '' : '<div class="row" role="group" aria-label="Budova" id="chips" style="flex-wrap:wrap;gap:8px"></div>'}
         <button type="button" class="btn primary block" data-action="print">${icon('print')} Vytlačiť</button>
       </div>
-      <div class="labels" id="labels">${loadingHtml()}</div>
+      <div class="labels${single ? ' single' : ''}" id="labels">${loadingHtml()}</div>
     </main>`
 
   function draw() {
@@ -45,12 +47,11 @@ export default function labels(root, roomId) {
       .map(
         (r) => `
         <div class="label-card">
-          ${codes[r.id] ? `<img src="${codes[r.id]}" alt="QR kód učebne ${esc(r.number)}, ${esc(r.buildingName)}">` : '<span style="width:96px;height:96px"></span>'}
-          <div class="stack" style="gap:4px">
-            <span class="small muted" style="font-weight:600;letter-spacing:0.04em">${esc(r.buildingName.toUpperCase())}</span>
-            <b>${esc(r.number)}</b>
-            <span class="small muted">Naskenuj: čo tu je a nahlás problém</span>
-          </div>
+          ${codes[r.id] ? `<img src="${codes[r.id]}" alt="QR kód učebne ${esc(r.number)}, ${esc(r.buildingName)}">` : '<span class="qr-wait"></span>'}
+          <span class="label-bld">${esc(r.buildingName)}</span>
+          <b>${esc(r.number)}</b>
+          <span class="small muted">Naskenuj: čo tu je a nahlás problém</span>
+          <span class="label-brand">${MARK} Lavica</span>
         </div>`
       )
       .join('')

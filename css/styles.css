@@ -135,13 +135,19 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .labels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.label-card { background: #fff; border: 1px solid #999; border-radius: 10px; padding: 14px; display: flex; align-items: center; gap: 12px; break-inside: avoid; }
-.label-card img { width: 96px; height: 96px; }
-.label-card b { font-family: var(--head); font-size: 40px; line-height: 1; }
+.labels.single { grid-template-columns: minmax(0, 300px); }
+.label-card { background: #fff; border: 1px solid #999; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; break-inside: avoid; }
+.label-card img, .label-card .qr-wait { width: 100%; height: auto; aspect-ratio: 1; margin-bottom: 6px; }
+.label-card .label-bld { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #5b5f69; overflow-wrap: anywhere; }
+.label-card b { font-family: var(--head); font-size: 40px; line-height: 1; overflow-wrap: anywhere; }
+.label-brand { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-family: var(--head); font-weight: 700; font-size: 13px; color: var(--ink); }
+.label-brand svg { width: 16px; height: 16px; }
 
 @media print {
   body { background: #fff; }
   .no-print { display: none !important; }
   .screen { padding: 0; }
+  .app { max-width: none; }
   .labels { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .labels.single { grid-template-columns: minmax(0, 70mm); }
 }
